@@ -46,11 +46,16 @@ def run_batches(raw_proxies: list[str], batch_size: int) -> None:
         for i, (raw, proxy_config) in enumerate(batch, start=start + 1):
             try:
                 driver = create_driver(proxy_config)
-                driver.get(config.WHOER_URL)
                 drivers.append(driver)
+            except Exception as e:
+                logger.error("  [%d] %s → Launch failed ✗ (%s)", i, proxy_config.display(), e)
+                continue
+
+            try:
+                driver.get(config.WHOER_URL)
                 logger.info("  [%d] %s → Chrome launched ✓", i, proxy_config.display())
             except Exception as e:
-                logger.error("  [%d] %s → Failed ✗ (%s)", i, proxy_config.display(), e)
+                logger.warning("  [%d] %s → Chrome open, whoer.net failed ⚠ (%s)", i, proxy_config.display(), e)
 
         if drivers:
             try:

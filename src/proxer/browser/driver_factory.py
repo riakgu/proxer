@@ -107,7 +107,6 @@ def create_driver(proxy_config: ProxyConfig) -> webdriver.Chrome:
     options.add_argument("--disable-infobars")
     options.add_argument("--disable-notifications")
     options.add_argument("--disable-blink-features=AutomationControlled")
-    options.add_experimental_option("excludeSwitches", ["enable-automation"])
     options.add_experimental_option("useAutomationExtension", False)
 
     # Each instance gets its own user-data-dir to avoid profile lock conflicts
