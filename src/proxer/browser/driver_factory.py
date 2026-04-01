@@ -110,6 +110,10 @@ def create_driver(proxy_config: ProxyConfig) -> webdriver.Chrome:
     options.add_experimental_option("excludeSwitches", ["enable-automation"])
     options.add_experimental_option("useAutomationExtension", False)
 
+    # Each instance gets its own user-data-dir to avoid profile lock conflicts
+    user_data_dir = tempfile.mkdtemp(prefix="proxer_chrome_")
+    options.add_argument(f"--user-data-dir={user_data_dir}")
+
     # Proxy binding
     scheme = proxy_config.protocol
     if scheme == "http":
