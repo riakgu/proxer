@@ -1,7 +1,25 @@
 [project]
 name = "proxer"
 version = "0.1.0"
-description = "Add your description here"
+description = "Batch proxy checker — bind proxies to Chrome via selenium-wire, open whoer.net"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "selenium-wire>=5.1.0",
+    "selenium>=4.21.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+proxer = "proxer.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
