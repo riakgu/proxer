@@ -2,40 +2,61 @@ import pytest
 from proxer.proxy.parser import ProxyConfig, parse_proxy
 
 
-def test_parse_http_unauthenticated():
+# --- host:port format ---
+
+def test_parse_host_port():
     result = parse_proxy("203.0.113.1:8080")
-    assert result == ProxyConfig(protocol="http", host="203.0.113.1", port=8080)
+    assert result == ProxyConfig(host="203.0.113.1", port=8080)
 
 
-def test_parse_http_authenticated():
-    result = parse_proxy("myuser:mypass:203.0.113.1:8080")
+def test_parse_host_port_display():
+    proxy = ProxyConfig(host="1.2.3.4", port=1080)
+    assert proxy.display() == "1.2.3.4:1080"
+
+
+# --- http://user:pass@host:port format ---
+
+def test_parse_http_auth():
+    result = parse_proxy("http://user-dev1-ipv4-slotip1:user123@localhost:1080")
     assert result == ProxyConfig(
-        protocol="http", host="203.0.113.1", port=8080,
-        username="myuser", password="mypass",
+        host="localhost", port=1080,
+        username="user-dev1-ipv4-slotip1", password="user123",
     )
 
 
-def test_parse_socks5_unauthenticated():
-    result = parse_proxy("socks5://198.51.100.5:1080")
-    assert result == ProxyConfig(protocol="socks5", host="198.51.100.5", port=1080)
+def test_parse_http_no_auth():
+    result = parse_proxy("http://10.0.0.1:3128")
+    assert result == ProxyConfig(host="10.0.0.1", port=3128)
 
 
-def test_parse_socks5_authenticated():
-    result = parse_proxy("socks5://admin:secret:198.51.100.5:1080")
-    assert result == ProxyConfig(
-        protocol="socks5", host="198.51.100.5", port=1080,
-        username="admin", password="secret",
+def test_parse_auth_display_masks_password():
+    proxy = ProxyConfig(
+        host="1.2.3.4", port=8080,
+        username="user", password="secret",
     )
+    assert "secret" not in proxy.display()
+    assert "***" in proxy.display()
+    assert "user:***@1.2.3.4:8080" == proxy.display()
 
+
+def test_parse_has_auth():
+    proxy = ProxyConfig(host="x", port=1, username="u", password="p")
+    assert proxy.has_auth is True
+
+    proxy2 = ProxyConfig(host="x", port=1)
+    assert proxy2.has_auth is False
+
+
+# --- Invalid formats ---
 
 def test_parse_invalid_format_raises():
     with pytest.raises(ValueError, match="Invalid proxy format"):
         parse_proxy("not-a-proxy")
 
 
-def test_parse_invalid_too_many_parts_raises():
+def test_parse_invalid_too_many_colons_raises():
     with pytest.raises(ValueError, match="Invalid proxy format"):
-        parse_proxy("a:b:c:d:e:f")
+        parse_proxy("a:b:c")
 
 
 def test_parse_invalid_port_raises():
@@ -43,15 +64,6 @@ def test_parse_invalid_port_raises():
         parse_proxy("203.0.113.1:notaport")
 
 
-def test_proxy_config_display_masks_password():
-    proxy = ProxyConfig(
-        protocol="http", host="1.2.3.4", port=8080,
-        username="user", password="secret",
-    )
-    assert "secret" not in proxy.display()
-    assert "***" in proxy.display()
-
-
-def test_proxy_config_display_no_auth():
-    proxy = ProxyConfig(protocol="socks5", host="1.2.3.4", port=1080)
-    assert proxy.display() == "1.2.3.4:1080 (SOCKS5)"
+def test_parse_invalid_url_no_host():
+    with pytest.raises(ValueError, match="Invalid proxy URL"):
+        parse_proxy("http://")

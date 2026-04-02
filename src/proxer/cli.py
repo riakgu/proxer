@@ -16,8 +16,8 @@ def main():
     )
     parser.add_argument(
         "--file", "-f",
-        required=True,
-        help="Path to proxy list file (one proxy per line)",
+        default=config.DEFAULT_PROXY_FILE,
+        help=f"Path to proxy list file (default: {config.DEFAULT_PROXY_FILE})",
     )
     parser.add_argument(
         "--batch-size", "-b",

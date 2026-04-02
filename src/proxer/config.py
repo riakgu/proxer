@@ -1,5 +1,8 @@
 """Configuration constants and defaults."""
 
+# Proxy file
+DEFAULT_PROXY_FILE = "proxies.txt"
+
 # Batch settings
 DEFAULT_BATCH_SIZE = 5
 

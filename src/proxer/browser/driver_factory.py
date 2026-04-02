@@ -1,7 +1,8 @@
 """Create Chrome driver instances with proxy binding.
 
 Simple port-based proxy: uses --proxy-server Chrome flag.
-No authentication support.
+Authenticated proxy: additionally loads a Chrome extension that
+auto-fills proxy credentials.
 """
 
 import logging
@@ -17,6 +18,7 @@ from selenium.webdriver.chrome.service import Service
 
 from proxer import config
 from proxer.proxy.parser import ProxyConfig
+from proxer.browser.auth_extension import create_auth_extension_zip
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +52,7 @@ def create_driver(proxy_config: ProxyConfig) -> webdriver.Chrome:
     """Create a Chrome instance bound to the given proxy.
 
     Args:
-        proxy_config: Parsed proxy configuration (host:port).
+        proxy_config: Parsed proxy configuration.
 
     Returns:
         A Chrome WebDriver instance.
@@ -67,8 +69,18 @@ def create_driver(proxy_config: ProxyConfig) -> webdriver.Chrome:
     options.add_argument(f"--user-data-dir={user_data_dir}")
 
     # Proxy binding
-    proxy_addr = f"http://{proxy_config.host}:{proxy_config.port}"
-    options.add_argument(f"--proxy-server={proxy_addr}")
+    if proxy_config.has_auth:
+        # Extension configures proxy + auth in one context
+        ext_zip = create_auth_extension_zip(
+            proxy_config.host, proxy_config.port,
+            proxy_config.username, proxy_config.password,
+        )
+        options.add_extension(ext_zip)
+        logger.debug("Loaded auth extension from %s", ext_zip)
+    else:
+        # Simple port-based proxy via Chrome flag
+        proxy_addr = f"http://{proxy_config.host}:{proxy_config.port}"
+        options.add_argument(f"--proxy-server={proxy_addr}")
 
     chrome_bin = _detect_chrome_binary()
     if chrome_bin:
