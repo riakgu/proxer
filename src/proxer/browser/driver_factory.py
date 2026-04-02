@@ -68,20 +68,17 @@ def create_driver(proxy_config: ProxyConfig) -> webdriver.Chrome:
     user_data_dir = tempfile.mkdtemp(prefix="proxer_chrome_")
     options.add_argument(f"--user-data-dir={user_data_dir}")
 
-    # Proxy binding
+    # Proxy routing via Chrome flag (always)
+    proxy_addr = f"{proxy_config.scheme}://{proxy_config.host}:{proxy_config.port}"
+    options.add_argument(f"--proxy-server={proxy_addr}")
+
+    # Auth extension for 407 challenge (only when credentials present)
     if proxy_config.has_auth:
-        # Extension configures proxy + auth in one context
         ext_zip = create_auth_extension_zip(
-            proxy_config.host, proxy_config.port,
             proxy_config.username, proxy_config.password,
-            scheme=proxy_config.scheme,
         )
         options.add_extension(ext_zip)
         logger.debug("Loaded auth extension from %s", ext_zip)
-    else:
-        # Simple port-based proxy via Chrome flag
-        proxy_addr = f"{proxy_config.scheme}://{proxy_config.host}:{proxy_config.port}"
-        options.add_argument(f"--proxy-server={proxy_addr}")
 
     chrome_bin = _detect_chrome_binary()
     if chrome_bin:

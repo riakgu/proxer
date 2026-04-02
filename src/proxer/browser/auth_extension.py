@@ -1,11 +1,8 @@
 """Generate a temporary Chrome extension for proxy authentication.
 
-Chrome's --proxy-server flag does not support inline credentials, and
-onAuthRequired doesn't reliably fire when the proxy is set externally.
-
-This module creates a Manifest V2 extension that configures the proxy
-via chrome.proxy.settings API AND registers the onAuthRequired listener,
-keeping both in the same extension context for reliable auth.
+Chrome's --proxy-server flag handles routing but doesn't support
+inline credentials. This extension ONLY handles the 407 auth
+challenge — proxy routing is done via --proxy-server flag.
 """
 
 import json
@@ -19,61 +16,36 @@ _MANIFEST = {
     "manifest_version": 2,
     "name": "Proxer Auth Helper",
     "permissions": [
-        "proxy",
-        "tabs",
-        "unlimitedStorage",
-        "storage",
-        "<all_urls>",
         "webRequest",
         "webRequestBlocking",
+        "<all_urls>",
     ],
     "background": {"scripts": ["background.js"]},
 }
 
 _BACKGROUND_JS_TEMPLATE = """\
-var config = {{
-    mode: "fixed_servers",
-    rules: {{
-        singleProxy: {{
-            scheme: {scheme!r},
-            host: {host!r},
-            port: {port}
-        }},
-        bypassList: ["localhost"]
-    }}
-}};
-
-chrome.proxy.settings.set({{value: config, scope: "regular"}}, function() {{}});
-
-function callbackFn(details) {{
-    return {{
-        authCredentials: {{
-            username: {username!r},
-            password: {password!r}
-        }}
-    }};
-}}
-
 chrome.webRequest.onAuthRequired.addListener(
-    callbackFn,
-    {{urls: ["<all_urls>"]}},
-    ["blocking"]
+  function(details) {{
+    return {{
+      authCredentials: {{
+        username: {username!r},
+        password: {password!r}
+      }}
+    }};
+  }},
+  {{ urls: ["<all_urls>"] }},
+  ["blocking"]
 );
 """
 
 
-def create_auth_extension_zip(
-    host: str, port: int, username: str, password: str,
-    scheme: str = "http",
-) -> str:
+def create_auth_extension_zip(username: str, password: str) -> str:
     """Create a zipped Chrome extension for proxy auth.
 
-    The extension configures the proxy AND handles auth challenges,
-    so the caller should NOT also set --proxy-server.
+    Only handles 407 auth challenges. Proxy routing must be done
+    separately via --proxy-server Chrome flag.
 
     Args:
-        host: Proxy host.
-        port: Proxy port.
         username: Proxy username.
         password: Proxy password.
 
@@ -86,8 +58,7 @@ def create_auth_extension_zip(
 
     manifest_json = json.dumps(_MANIFEST, indent=2)
     background_js = _BACKGROUND_JS_TEMPLATE.format(
-        host=host, port=port, username=username, password=password,
-        scheme=scheme,
+        username=username, password=password,
     )
 
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
