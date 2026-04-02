@@ -25,6 +25,11 @@ def main():
         default=config.DEFAULT_BATCH_SIZE,
         help=f"Number of browsers per batch (default: {config.DEFAULT_BATCH_SIZE})",
     )
+    parser.add_argument(
+        "--url", "-u",
+        default=config.DEFAULT_CHECK_URL,
+        help=f"URL to open in each browser (default: {config.DEFAULT_CHECK_URL})",
+    )
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -47,7 +52,7 @@ def main():
         logger.error("❌ Proxy file is empty: %s", args.file)
         sys.exit(1)
 
-    run_batches(raw_proxies, args.batch_size)
+    run_batches(raw_proxies, args.batch_size, args.url)
 
 
 if __name__ == "__main__":

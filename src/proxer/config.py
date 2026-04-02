@@ -4,7 +4,7 @@
 DEFAULT_BATCH_SIZE = 5
 
 # Target URL
-WHOER_URL = "https://whoer.net"
+DEFAULT_CHECK_URL = "https://ipinfo.io/json"
 
 # Selenium
 IMPLICIT_WAIT = 10

@@ -2,20 +2,19 @@
 
 import logging
 import math
-
-from proxer import config
 from proxer.proxy.parser import ProxyConfig, parse_proxy
 from proxer.browser.driver_factory import create_driver
 
 logger = logging.getLogger(__name__)
 
 
-def run_batches(raw_proxies: list[str], batch_size: int) -> None:
-    """Open Chrome instances in batches, navigate to whoer.net, wait for user.
+def run_batches(raw_proxies: list[str], batch_size: int, check_url: str) -> None:
+    """Open Chrome instances in batches, navigate to check URL, wait for user.
 
     Args:
         raw_proxies: List of raw proxy strings from the loader.
         batch_size: Number of browsers to open per batch.
+        check_url: URL to open in each browser.
     """
     # Parse all proxies, collecting valid ones and logging invalid
     parsed: list[tuple[str, ProxyConfig]] = []
@@ -52,10 +51,10 @@ def run_batches(raw_proxies: list[str], batch_size: int) -> None:
                 continue
 
             try:
-                driver.get(config.WHOER_URL)
+                driver.get(check_url)
                 logger.info("  [%d] %s → Chrome launched ✓", i, proxy_config.display())
             except Exception as e:
-                logger.warning("  [%d] %s → Chrome open, whoer.net failed ⚠ (%s)", i, proxy_config.display(), e)
+                logger.warning("  [%d] %s → Chrome open, page load failed ⚠ (%s)", i, proxy_config.display(), e)
 
         if drivers:
             try:
