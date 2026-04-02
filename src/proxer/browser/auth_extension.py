@@ -35,7 +35,7 @@ var config = {{
     mode: "fixed_servers",
     rules: {{
         singleProxy: {{
-            scheme: "http",
+            scheme: {scheme!r},
             host: {host!r},
             port: {port}
         }},
@@ -63,7 +63,8 @@ chrome.webRequest.onAuthRequired.addListener(
 
 
 def create_auth_extension_zip(
-    host: str, port: int, username: str, password: str
+    host: str, port: int, username: str, password: str,
+    scheme: str = "http",
 ) -> str:
     """Create a zipped Chrome extension for proxy auth.
 
@@ -85,7 +86,8 @@ def create_auth_extension_zip(
 
     manifest_json = json.dumps(_MANIFEST, indent=2)
     background_js = _BACKGROUND_JS_TEMPLATE.format(
-        host=host, port=port, username=username, password=password
+        host=host, port=port, username=username, password=password,
+        scheme=scheme,
     )
 
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:

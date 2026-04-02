@@ -74,12 +74,13 @@ def create_driver(proxy_config: ProxyConfig) -> webdriver.Chrome:
         ext_zip = create_auth_extension_zip(
             proxy_config.host, proxy_config.port,
             proxy_config.username, proxy_config.password,
+            scheme=proxy_config.scheme,
         )
         options.add_extension(ext_zip)
         logger.debug("Loaded auth extension from %s", ext_zip)
     else:
         # Simple port-based proxy via Chrome flag
-        proxy_addr = f"http://{proxy_config.host}:{proxy_config.port}"
+        proxy_addr = f"{proxy_config.scheme}://{proxy_config.host}:{proxy_config.port}"
         options.add_argument(f"--proxy-server={proxy_addr}")
 
     chrome_bin = _detect_chrome_binary()
