@@ -1,99 +1,45 @@
-"""Create Chrome driver instances with proxy binding.
+"""Create Playwright browser contexts with proxy binding.
 
-Simple port-based proxy: uses --proxy-server Chrome flag.
-Authenticated proxy: additionally loads a Chrome extension that
-auto-fills proxy credentials.
+Uses Playwright's native proxy support, which handles
+authentication transparently — no extensions or workarounds needed.
 """
 
 import logging
-import os
-import platform
-import shutil
-import tempfile
 from typing import Optional
 
-from selenium import webdriver
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.chrome.service import Service
+from playwright.sync_api import Browser, BrowserContext, Playwright
 
-from proxer import config
 from proxer.proxy.parser import ProxyConfig
-from proxer.browser.auth_extension import create_auth_extension_zip
 
 logger = logging.getLogger(__name__)
 
 
-def _detect_chrome_binary() -> Optional[str]:
-    """Auto-detect Chrome/Chromium binary path."""
-    chrome_bin = (
-        os.environ.get("CHROME_BIN")
-        or shutil.which("chromium")
-        or shutil.which("chromium-browser")
-        or shutil.which("google-chrome")
-        or shutil.which("chrome")
-        or shutil.which("chrome.exe")
-    )
-    if chrome_bin:
-        return chrome_bin
-
-    if platform.system() == "Windows":
-        candidates = [
-            os.path.join(os.environ.get("PROGRAMFILES", ""), "Google", "Chrome", "Application", "chrome.exe"),
-            os.path.join(os.environ.get("PROGRAMFILES(X86)", ""), "Google", "Chrome", "Application", "chrome.exe"),
-            os.path.join(os.environ.get("LOCALAPPDATA", ""), "Google", "Chrome", "Application", "chrome.exe"),
-        ]
-        for candidate in candidates:
-            if candidate and os.path.exists(candidate):
-                return candidate
-    return None
-
-
-def create_driver(proxy_config: ProxyConfig) -> webdriver.Chrome:
-    """Create a Chrome instance bound to the given proxy.
+def create_browser_context(
+    browser: Browser,
+    proxy_config: ProxyConfig,
+) -> BrowserContext:
+    """Create a browser context bound to the given proxy.
 
     Args:
+        browser: Shared Playwright Browser instance.
         proxy_config: Parsed proxy configuration.
 
     Returns:
-        A Chrome WebDriver instance.
+        A BrowserContext with proxy configured.
     """
-    options = Options()
-    options.add_argument("--no-sandbox")
-    options.add_argument("--disable-dev-shm-usage")
-    options.add_argument("--disable-gpu")
-    options.add_argument("--disable-infobars")
-    options.add_argument("--disable-notifications")
+    proxy_opts: Optional[dict] = None
 
-    # Each instance gets its own user-data-dir to avoid profile lock conflicts
-    user_data_dir = tempfile.mkdtemp(prefix="proxer_chrome_")
-    options.add_argument(f"--user-data-dir={user_data_dir}")
-
-    # Proxy routing via Chrome flag (always)
-    proxy_addr = f"{proxy_config.scheme}://{proxy_config.host}:{proxy_config.port}"
-    options.add_argument(f"--proxy-server={proxy_addr}")
-
-    # Auth extension for 407 challenge (only when credentials present)
     if proxy_config.has_auth:
-        ext_zip = create_auth_extension_zip(
-            proxy_config.username, proxy_config.password,
-        )
-        options.add_extension(ext_zip)
-        logger.debug("Loaded auth extension from %s", ext_zip)
-
-    chrome_bin = _detect_chrome_binary()
-    if chrome_bin:
-        options.binary_location = chrome_bin
-
-    chromedriver_path = os.environ.get("CHROMEDRIVER_PATH") or shutil.which("chromedriver")
-
-    if chromedriver_path:
-        service = Service(chromedriver_path)
-        driver = webdriver.Chrome(service=service, options=options)
+        proxy_opts = {
+            "server": f"http://{proxy_config.host}:{proxy_config.port}",
+            "username": proxy_config.username,
+            "password": proxy_config.password,
+        }
     else:
-        driver = webdriver.Chrome(options=options)
+        proxy_opts = {
+            "server": f"{proxy_config.scheme}://{proxy_config.host}:{proxy_config.port}",
+        }
 
-    driver.implicitly_wait(config.IMPLICIT_WAIT)
-    driver.set_page_load_timeout(config.PAGE_LOAD_TIMEOUT)
-
-    logger.info("Chrome launched with proxy: %s", proxy_config.display())
-    return driver
+    context = browser.new_context(proxy=proxy_opts)
+    logger.info("Browser context created with proxy: %s", proxy_config.display())
+    return context

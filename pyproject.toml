@@ -5,7 +5,7 @@ description = "Batch proxy checker — bind proxies to Chrome via selenium-wire,
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "selenium>=4.21.0",
+    "playwright>=1.58.0",
 ]
 
 [dependency-groups]

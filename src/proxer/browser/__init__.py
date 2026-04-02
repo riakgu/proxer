@@ -1,1 +1,1 @@
-"""Browser automation with selenium-wire"""
+"""Browser automation with Playwright."""
