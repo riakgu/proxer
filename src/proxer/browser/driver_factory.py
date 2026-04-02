@@ -31,7 +31,7 @@ def create_browser_context(
 
     if proxy_config.has_auth:
         proxy_opts = {
-            "server": f"http://{proxy_config.host}:{proxy_config.port}",
+            "server": f"{proxy_config.scheme}://{proxy_config.host}:{proxy_config.port}",
             "username": proxy_config.username,
             "password": proxy_config.password,
         }

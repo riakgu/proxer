@@ -57,7 +57,7 @@ def run_batches(raw_proxies: list[str], batch_size: int, check_url: str) -> None
 
                     if proxy_config.has_auth:
                         launch_opts["proxy"] = {
-                            "server": f"http://{proxy_config.host}:{proxy_config.port}",
+                            "server": f"{proxy_config.scheme}://{proxy_config.host}:{proxy_config.port}",
                             "username": proxy_config.username,
                             "password": proxy_config.password,
                         }
