@@ -7,7 +7,7 @@ DEFAULT_PROXY_FILE = "proxies.txt"
 DEFAULT_BATCH_SIZE = 5
 
 # Target URL
-DEFAULT_CHECK_URL = "https://ipinfo.io/json"
+DEFAULT_CHECK_URL = "https://ip.moxy.my.id/json"
 
 # Browser
 PAGE_LOAD_TIMEOUT = 60  # seconds
